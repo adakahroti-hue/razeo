@@ -49,10 +49,42 @@ export default function AksiTab({
             </button>
 
 
-            {/* Logs Table */}
+            {/* Kartu log — header bawa judul + jumlah + pintu tambah supaya
+                tab tidak sekadar tabel telanjang (FAB tetap ada untuk HP). */}
             <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+              <div className="px-5 sm:px-6 py-5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-base font-bold text-gray-900 tracking-tight">
+                    Riwayat Perubahan
+                  </h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {filteredLogs.length} perubahan tercatat
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedAspects([]);
+                    setIsAddingLog(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-10 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-sm shadow-emerald-600/20 whitespace-nowrap cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  Tambah Log
+                </button>
+              </div>
+
               <div className="overflow-x-auto">
-                <table className="w-full text-left">
+                <table className="w-full table-fixed text-left">
+                  {/* Lebar kolom dikunci supaya baris tidak oleng tiap render */}
+                  <colgroup>
+                    <col className="w-[11%]" />
+                    <col className="w-[22%]" />
+                    <col className="w-[16%]" />
+                    <col className="w-[17%]" />
+                    <col className="w-[27%]" />
+                    <col className="w-[7%]" />
+                  </colgroup>
                   <thead className="bg-gray-50 border-b border-gray-100">
                     <tr>
                       <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-gray-400">Tanggal</th>
@@ -68,9 +100,13 @@ export default function AksiTab({
                       filteredLogs.map((log) => (
                         <tr key={log.id} className="hover:bg-gray-50/50 transition-colors group">
                           <td className="px-6 py-4">
-                            <div className="flex flex-col">
-                              <span className="text-sm font-bold text-gray-900">{new Date(log.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span>
-                              <span className="text-[10px] text-gray-400 font-medium">{new Date(log.date).getFullYear()}</span>
+                            <div className="inline-flex flex-col items-start">
+                              <span className="px-2 py-1 rounded-lg bg-gray-100 text-gray-800 text-sm font-bold tabular-nums leading-none">
+                                {new Date(log.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
+                              </span>
+                              <span className="text-[10px] text-gray-400 font-medium mt-1 tabular-nums">
+                                {new Date(log.date).getFullYear()}
+                              </span>
                             </div>
                           </td>
                           <td className="px-6 py-4">
@@ -106,7 +142,8 @@ export default function AksiTab({
                           <td className="px-6 py-4 text-right">
                             <button 
                               onClick={() => handleDeleteLog(log.id)}
-                              className="p-2 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+                              title="Hapus log"
+                              className="p-2 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all opacity-70 hover:opacity-100"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -115,12 +152,31 @@ export default function AksiTab({
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={6} className="px-6 py-20 text-center">
-                          <div className="flex flex-col items-center gap-3">
-                            <div className="w-12 h-12 bg-gray-50 rounded-2xl flex items-center justify-center">
-                              <History className="w-6 h-6 text-gray-300" />
+                        <td colSpan={6} className="px-6 py-16 text-center">
+                          <div className="flex flex-col items-center gap-4 max-w-sm mx-auto">
+                            <div className="w-14 h-14 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center">
+                              <History className="w-7 h-7 text-emerald-400" />
                             </div>
-                            <p className="text-sm text-gray-400 font-medium">Tidak ada log ditemukan untuk periode ini.</p>
+                            <div className="space-y-1">
+                              <p className="text-sm font-semibold text-gray-700">
+                                Belum ada perubahan tercatat
+                              </p>
+                              <p className="text-xs text-gray-400 leading-relaxed">
+                                Catat optimasi yang kamu lakukan — judul, meta, query, atau
+                                konten — supaya dampaknya bisa dilacak.
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedAspects([]);
+                                setIsAddingLog(true);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-10 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-sm shadow-emerald-600/20 cursor-pointer"
+                            >
+                              <Plus className="w-4 h-4" />
+                              Tambah Log Pertama
+                            </button>
                           </div>
                         </td>
                       </tr>
