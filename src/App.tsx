@@ -627,11 +627,14 @@ export default function App() {
       return;
     }
 
-    // Muat log dari API server (Supabase) dan refresh tiap 15 detik
+    // Perf (2026-12-15): log hanya dimuat & di-refresh SELAMA tab Perubahan
+    // terbuka. Dulu polling 15 detik jalan terus di SEMUA tab → 4 panggilan
+    // serverless per menit tanpa guna (log cuma dipakai tab itu).
+    if (currentTab !== 'tracker') return;
     loadLogs();
     const interval = setInterval(loadLogs, 15000);
     return () => clearInterval(interval);
-  }, [user, activeProjectId]);
+  }, [user, activeProjectId, currentTab]);
 
   const loadLogs = async () => {
     if (!user) return;
@@ -1832,6 +1835,12 @@ const loadOverview = async (sd = startDate, ed = endDate) => {
             setViewState('project');
           }
         }
+        // Perf (2026-12-15): layar boot DILEPAS begitu tujuan layar diputuskan.
+        // Dulu isLoading baru turun SETELAH /api/auth/status selesai, padahal
+        // panggilan itu berjalan urutan setelah /api/projects → layar boot menahan
+        // DUA round-trip serverless (±1,8 dtk tiap cold-start, terukur 2026-12-15).
+        // Cek auth kini jalan di belakang; isinya (isConnected) TIDAK mengunci UI.
+        setIsLoading(false);
         checkAuthStatus();
       })();
     } else {
@@ -1887,8 +1896,24 @@ const loadOverview = async (sd = startDate, ed = endDate) => {
     setError(null);
     try {
       const headers = await getAuthHeaders();
+
+      // Perf (2026-12-15): ketiga panggilan data BERJALAN BERSAMAANAN — dulu
+      // berurutan (GSC → GSC pembanding → GA4), padahal tiap panggilan adalah
+      // fungsi serverless yang memanggil API Google (detik-an). Hasilnya tetap
+      // diterapkan urut seperti semula supaya perilaku tak berubah.
+      const evList = [...(evCfg.ctas || []), evCfg.scroll25, evCfg.scroll50, evCfg.scroll75].filter(Boolean).join(',');
+      const [gscRes, compRes, ga4Res] = await Promise.all([
+        fetch(`/api/gsc/data?siteUrl=${encodeURIComponent(siteUrl)}&startDate=${startDate}&endDate=${endDate}`, { headers }),
+        isComparing
+          ? fetch(`/api/gsc/data?siteUrl=${encodeURIComponent(siteUrl)}&startDate=${compareStartDate}&endDate=${compareEndDate}`, { headers })
+          : Promise.resolve(null),
+        selectedGa4Property
+          ? fetch(`/api/ga4/data?propertyId=${selectedGa4Property.split('/').pop()}&startDate=${startDate}&endDate=${endDate}&events=${encodeURIComponent(evList)}`, { headers })
+          : Promise.resolve(null),
+      ]);
+
       // Fetch current period
-      const res = await fetch(`/api/gsc/data?siteUrl=${encodeURIComponent(siteUrl)}&startDate=${startDate}&endDate=${endDate}`, { headers });
+      const res = gscRes;
       const gscResponse = await res.json();
       
       if (res.status !== 200) {
@@ -1908,8 +1933,7 @@ const loadOverview = async (sd = startDate, ed = endDate) => {
       }
 
       // Fetch comparison period if enabled
-      if (isComparing) {
-        const compRes = await fetch(`/api/gsc/data?siteUrl=${encodeURIComponent(siteUrl)}&startDate=${compareStartDate}&endDate=${compareEndDate}`, { headers });
+      if (compRes) {
         const compResponse = await compRes.json();
         
         if (compRes.status !== 200) {
@@ -1932,10 +1956,8 @@ const loadOverview = async (sd = startDate, ed = endDate) => {
       }
 
       // Fetch GA4 data if property is selected
-      if (selectedGa4Property) {
+      if (ga4Res) {
         try {
-          const evList = [...(evCfg.ctas || []), evCfg.scroll25, evCfg.scroll50, evCfg.scroll75].filter(Boolean).join(',');
-      const ga4Res = await fetch(`/api/ga4/data?propertyId=${selectedGa4Property.split('/').pop()}&startDate=${startDate}&endDate=${endDate}&events=${encodeURIComponent(evList)}`, { headers });
           const ga4Data = await ga4Res.json();
           if (ga4Res.ok) {
             setGa4Data(ga4Data);
@@ -2751,6 +2773,7 @@ const loadOverview = async (sd = startDate, ed = endDate) => {
       }
       setIsAddingLog(false);
       setSelectedAspects([]);
+      loadLogs(); // baris baru langsung tampil — tak menunggu interval 15 dtk
     } catch (err) {
       console.error("Error adding log:", err);
       alert("Gagal menyimpan log. Periksa konsol untuk detailnya.");
