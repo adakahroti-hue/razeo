@@ -20,6 +20,7 @@ interface PropsModal {
   setIsAddingLog: any
   setSelectedAspects: any
   handleAddLog: any
+  isSavingLog?: boolean
   data: any
 }
 
@@ -190,7 +191,7 @@ export default function AksiTab({
 }
 
 export function AksiAddLogModal({
-  isAddingLog, selectedAspects, setIsAddingLog, setSelectedAspects, handleAddLog, data,
+  isAddingLog, selectedAspects, setIsAddingLog, setSelectedAspects, handleAddLog, isSavingLog, data,
 }: PropsModal) {
   return (
       <AnimatePresence>
@@ -347,9 +348,10 @@ export function AksiAddLogModal({
                 <div className="pt-4 flex items-center gap-3">
                   <button 
                     type="submit"
-                    className="flex-1 bg-gray-900 text-white py-4 rounded-2xl font-bold hover:bg-gray-800 transition-all shadow-lg shadow-gray-200"
+                    disabled={!!isSavingLog}
+                    className="flex-1 bg-gray-900 text-white py-4 rounded-2xl font-bold hover:bg-gray-800 transition-all shadow-lg shadow-gray-200 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    Simpan Log SEO
+                    {isSavingLog ? 'Menyimpan...' : 'Simpan Log SEO'}
                   </button>
                   <button 
                     type="button"

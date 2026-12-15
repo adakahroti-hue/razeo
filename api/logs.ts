@@ -45,6 +45,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: "date harus format YYYY-MM-DD" });
     }
     try {
+      // Anti baris dobel (bug 2026-12-15): kalau log IDENTIK baru dibuat
+      // (rentang 10 detik terakhir), kembalikan baris lama TANPA insert.
+      const sejak = new Date(Date.now() - 10_000).toISOString();
+      let dupQ = supabase
+        .from("logs")
+        .select("id")
+        .eq("uid", user.uid)
+        .eq("url", String(url).slice(0, 2048))
+        .eq("date", date)
+        .eq("before", before || "")
+        .eq("after", after || "")
+        .gte("created_at", sejak)
+        .limit(1);
+      if (projectId) dupQ = dupQ.eq("project_id", projectId);
+      const { data: kembar } = await dupQ;
+      if (kembar && kembar.length > 0) {
+        return res.status(200).json({ id: (kembar[0] as any).id, duplicate: true });
+      }
+
       const row: any = {
         uid: user.uid,
         url: String(url).slice(0, 2048),

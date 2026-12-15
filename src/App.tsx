@@ -2701,9 +2701,18 @@ const loadOverview = async (sd = startDate, ed = endDate) => {
   const auditRows = getAuditData();
   const ctrStats = getCTRStats();
 
+  // Anti baris dobel (bug 2026-12-15): tap "Simpan Log SEO" 2× dalam ~1,7 dtk
+  // membuat 2 baris identik di tabel `logs`. Ref menahan submit ganda sebelum
+  // state sempat re-render; state dipakai untuk menonaktifkan tombolnya.
+  const [isSavingLog, setIsSavingLog] = useState(false);
+  const savingLogRef = useRef(false);
+
   const handleAddLog = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!user) return;
+    if (savingLogRef.current) return; // sudah ada request berjalan → abaikan
+    savingLogRef.current = true;
+    setIsSavingLog(true);
 
     const formData = new FormData(e.currentTarget);
     const aspects = Array.from(formData.getAll('aspect')) as string[];
@@ -2745,6 +2754,9 @@ const loadOverview = async (sd = startDate, ed = endDate) => {
     } catch (err) {
       console.error("Error adding log:", err);
       alert("Gagal menyimpan log. Periksa konsol untuk detailnya.");
+    } finally {
+      savingLogRef.current = false;
+      setIsSavingLog(false);
     }
   };
 
@@ -3420,6 +3432,7 @@ const loadOverview = async (sd = startDate, ed = endDate) => {
         setIsAddingLog={setIsAddingLog}
         setSelectedAspects={setSelectedAspects}
         handleAddLog={handleAddLog}
+        isSavingLog={isSavingLog}
       />
         </React.Suspense>
       </main>
