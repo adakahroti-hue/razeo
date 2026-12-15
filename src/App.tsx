@@ -1908,7 +1908,7 @@ const loadOverview = async (sd = startDate, ed = endDate) => {
           ? fetch(`/api/gsc/data?siteUrl=${encodeURIComponent(siteUrl)}&startDate=${compareStartDate}&endDate=${compareEndDate}`, { headers })
           : Promise.resolve(null),
         selectedGa4Property
-          ? fetch(`/api/ga4/data?propertyId=${selectedGa4Property.split('/').pop()}&startDate=${startDate}&endDate=${endDate}&events=${encodeURIComponent(evList)}`, { headers })
+          ? fetch(`/api/ga4/data?propertyId=${selectedGa4Property.split('/').pop()}&startDate=${startDate}&endDate=${endDate}&events=${encodeURIComponent(evList)}`, { headers }).catch(() => null)
           : Promise.resolve(null),
       ]);
 
@@ -1956,8 +1956,9 @@ const loadOverview = async (sd = startDate, ed = endDate) => {
       }
 
       // Fetch GA4 data if property is selected
-      if (ga4Res) {
+      if (selectedGa4Property) {
         try {
+          if (!ga4Res) throw new Error('GA4 tidak terhubung');
           const ga4Data = await ga4Res.json();
           if (ga4Res.ok) {
             setGa4Data(ga4Data);
