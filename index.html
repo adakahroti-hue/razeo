@@ -57,6 +57,8 @@
     <script>
       (function () {
         var sudahMuatUlang = false;
+        var pernahGagal = false;
+        try { pernahGagal = sessionStorage.getItem('razeo_wd') === '1'; } catch (e) {}
         function pesanGagal() {
           var root = document.getElementById('root');
           if (!root) return;
@@ -70,23 +72,33 @@
             '</div>';
         }
         function muatUlang() {
-          if (sudahMuatUlang) { pesanGagal(); return; }
+          // cukup sekali otomatis; percobaan berikutnya menampilkan pesan (hindari siklus muat ulang)
+          if (sudahMuatUlang || pernahGagal) { pesanGagal(); return; }
           sudahMuatUlang = true;
+          try { sessionStorage.setItem('razeo_wd', '1'); } catch (e) {}
           setTimeout(function () { location.reload(); }, 300);
         }
-        // 1) berkas JS/CSS gagal dimuat (mis. sudah tidak ada di server)
+        // 1) berkas JS/CSS gagal dimuat (mis. versi lama sudah tidak ada di server)
         window.addEventListener('error', function (e) {
           var t = e.target;
           if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) muatUlang();
         }, true);
-        // 2) aplikasi tidak menampilkan apa pun setelah 12 detik
+        // 2) aplikasi tidak menampilkan apa pun setelah 20 detik
         setTimeout(function () {
           var root = document.getElementById('root');
           if (!root) return;
           var kosong = root.children.length === 0;
           var masihSplash = !!root.querySelector('.rs-splash');
           if (kosong || masihSplash) muatUlang();
-        }, 12000);
+        }, 20000);
+        // 3) aplikasi tampil normal → bersihkan penanda agar pengaman siap dipakai lagi
+        var cek = setInterval(function () {
+          var root = document.getElementById('root');
+          if (root && root.children.length > 0 && !root.querySelector('.rs-splash')) {
+            clearInterval(cek);
+            try { sessionStorage.removeItem('razeo_wd'); } catch (e) {}
+          }
+        }, 1000);
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
