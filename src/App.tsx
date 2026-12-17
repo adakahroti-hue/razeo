@@ -298,6 +298,14 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [seoLogs, setSeoLogs] = useState<any[]>([]);
   const [isAddingLog, setIsAddingLog] = useState(false);
+  // Anti baris dobel (bug 2026-12-15): tap "Simpan Log SEO" 2× dalam ~1,7 dtk
+  // membuat 2 baris identik di tabel `logs`. Ref menahan submit ganda sebelum
+  // state sempat re-render; state dipakai untuk menonaktifkan tombolnya.
+  // PENTING: wajib di blok state atas — dulu ditaruh jauh di bawah
+  // `if (isLoading) return <BootScreen/>`, sehingga jumlah hook berubah antar
+  // render → React error #310 → dashboard gagal render.
+  const [isSavingLog, setIsSavingLog] = useState(false);
+  const savingLogRef = useRef(false);
   const [selectedAspects, setSelectedAspects] = useState<string[]>([]);
   const [logFilterMonth, setLogFilterMonth] = useState<string>(new Date().toISOString().slice(0, 7));
   const [logSearchQuery, setLogSearchQuery] = useState('');
@@ -2723,12 +2731,6 @@ const loadOverview = async (sd = startDate, ed = endDate) => {
 
   const auditRows = getAuditData();
   const ctrStats = getCTRStats();
-
-  // Anti baris dobel (bug 2026-12-15): tap "Simpan Log SEO" 2× dalam ~1,7 dtk
-  // membuat 2 baris identik di tabel `logs`. Ref menahan submit ganda sebelum
-  // state sempat re-render; state dipakai untuk menonaktifkan tombolnya.
-  const [isSavingLog, setIsSavingLog] = useState(false);
-  const savingLogRef = useRef(false);
 
   const handleAddLog = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
